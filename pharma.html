@@ -1,0 +1,1268 @@
+   <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaChain - Pharmaceutical Supply Chain Tracker</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+            min-height: 80vh;
+        }
+
+        .sidebar {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .nav-item {
+            padding: 15px 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            background: none;
+            text-align: left;
+            width: 100%;
+            font-size: 1em;
+            color: var(--dark);
+        }
+
+        .nav-item:hover {
+            background: var(--light);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow-y: auto;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .chart-container {
+            background: var(--light);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .alert {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border-left: 5px solid var(--danger);
+            background: #ffeaea;
+        }
+
+        .alert.warning {
+            border-left-color: var(--warning);
+            background: #fff4e6;
+        }
+
+        .alert.success {
+            border-left-color: var(--success);
+            background: #e6ffe6;
+        }
+
+        .batch-card {
+            background: white;
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .batch-card:hover {
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .batch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .batch-id {
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 1.2em;
+        }
+
+        .batch-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .status-raw { background: #ffeaa7; color: #e17055; }
+        .status-manufactured { background: #81ecec; color: #00cec9; }
+        .status-transit { background: #74b9ff; color: #0984e3; }
+        .status-warehouse { background: #a29bfe; color: #6c5ce7; }
+        .status-dispensed { background: #55efc4; color: #00b894; }
+
+        .iot-data {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--light);
+        }
+
+        .iot-item {
+            text-align: center;
+            padding: 10px;
+            background: var(--light);
+            border-radius: 8px;
+        }
+
+        .iot-value {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin: 5px 0;
+        }
+
+        .iot-label {
+            font-size: 0.8em;
+            color: #7f8c8d;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--light);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .transaction-history {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .transaction-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: var(--light);
+            border-radius: 8px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .system-status {
+            text-align: center;
+            padding: 20px;
+            background: var(--light);
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        .status-online { background: var(--success); }
+        .status-offline { background: var(--danger); }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: 2;
+            }
+            
+            .main-content {
+                order: 1;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💊 PharmaChain</h1>
+            <p>Blockchain & IoT Powered Pharmaceutical Supply Chain Tracker</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="sidebar">
+                <button class="nav-item active" onclick="showPage('dashboard')">🏠 Dashboard</button>
+                <button class="nav-item" onclick="showPage('tracking')">📦 Batch Tracking</button>
+                <button class="nav-item" onclick="showPage('alerts')">🚨 Alerts & Monitoring</button>
+                <button class="nav-item" onclick="showPage('analytics')">📊 Analytics</button>
+                <button class="nav-item" onclick="showPage('operations')">⚙ System Operations</button>
+                
+                <div class="system-status">
+                    <h4>System Status</h4>
+                    <div id="systemStatus">
+                        <span class="status-indicator status-online"></span>
+                        Online
+                    </div>
+                    <div id="lastUpdate">Last Update: Loading...</div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <!-- Dashboard Page -->
+                <div id="dashboard" class="page active">
+                    <h2>📊 System Overview</h2>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Total Blocks</div>
+                            <div class="metric-value" id="totalBlocks">0</div>
+                            <div>Blockchain Height</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Drug Batches</div>
+                            <div class="metric-value" id="totalBatches">0</div>
+                            <div>Active Tracking</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Active Alerts</div>
+                            <div class="metric-value" id="activeAlerts">0</div>
+                            <div>Require Attention</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Chain Integrity</div>
+                            <div class="metric-value" id="chainIntegrity">100%</div>
+                            <div>Verified Secure</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div id="transactionChart" style="height: 300px;"></div>
+                    </div>
+
+                    <h3>🚨 Recent Alerts</h3>
+                    <div id="recentAlerts"></div>
+
+                    <h3>📦 Recent Batches</h3>
+                    <div id="recentBatches"></div>
+                </div>
+
+                <!-- Batch Tracking Page -->
+                <div id="tracking" class="page">
+                    <h2>📦 Drug Batch Tracking</h2>
+                    <div class="form-group">
+                        <label for="batchSearch">Search Batch ID:</label>
+                        <select class="form-control" id="batchSearch" onchange="loadBatchDetails()">
+                            <option value="">Select a batch...</option>
+                        </select>
+                    </div>
+                    
+                    <div id="batchDetails"></div>
+                    
+                    <h3>Transaction History</h3>
+                    <div id="transactionHistory" class="transaction-history"></div>
+                </div>
+
+                <!-- Alerts & Monitoring Page -->
+                <div id="alerts" class="page">
+                    <h2>🚨 Real-time Monitoring & Alerts</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <h3>Active Alerts</h3>
+                            <div id="activeAlertsList"></div>
+                        </div>
+                        <div>
+                            <h3>IoT Sensor Status</h3>
+                            <button class="btn btn-primary" onclick="refreshIoTData()">🔄 Refresh IoT Status</button>
+                            <div id="iotStatus" style="margin-top: 20px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Page -->
+                <div id="analytics" class="page">
+                    <h2>📊 Supply Chain Analytics</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                        <div class="chart-container">
+                            <div id="temperatureChart" style="height: 300px;"></div>
+                        </div>
+                        <div class="chart-container">
+                            <div id="humidityChart" style="height: 300px;"></div>
+                        </div>
+                    </div>
+                    
+                    <h3>Anomaly Detection Summary</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Temperature Alerts</div>
+                            <div class="metric-value" id="tempAlerts">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Humidity Alerts</div>
+                            <div class="metric-value" id="humidityAlerts">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Shock Events</div>
+                            <div class="metric-value" id="shockEvents">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Tamper Events</div>
+                            <div class="metric-value" id="tamperEvents">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Operations Page -->
+                <div id="operations" class="page">
+                    <h2>⚙ System Operations</h2>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                        <div>
+                            <h3>🆕 Create New Batch</h3>
+                            <div class="form-group">
+                                <label for="newBatchId">Batch ID:</label>
+                                <input type="text" class="form-control" id="newBatchId" placeholder="BATCH_001">
+                            </div>
+                            <div class="form-group">
+                                <label for="drugName">Drug Name:</label>
+                                <input type="text" class="form-control" id="drugName" placeholder="COVID-19 Vaccine">
+                            </div>
+                            <div class="form-group">
+                                <label for="supplier">Supplier:</label>
+                                <input type="text" class="form-control" id="supplier" placeholder="BioSupplies Inc.">
+                            </div>
+                            <button class="btn btn-success" onclick="createNewBatch()">Create Batch</button>
+                        </div>
+
+                        <div>
+                            <h3>🔄 Simulate Transfer</h3>
+                            <div class="form-group">
+                                <label for="transferBatch">Batch ID:</label>
+                                <select class="form-control" id="transferBatch"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="fromRole">From:</label>
+                                <select class="form-control" id="fromRole"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="toRole">To:</label>
+                                <select class="form-control" id="toRole"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="location">Location:</label>
+                                <input type="text" class="form-control" id="location" placeholder="Distribution Center">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="includeAnomaly"> Include IoT Anomaly
+                                </label>
+                            </div>
+                            <button class="btn btn-primary" onclick="simulateTransfer()">Execute Transfer</button>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 30px;">
+                        <h3>🏛 FDA Operations</h3>
+                        <div class="form-group">
+                            <label for="fdaBatch">Batch ID:</label>
+                            <select class="form-control" id="fdaBatch"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Approval Decision:</label>
+                            <div>
+                                <label><input type="radio" name="approval" value="approve" checked> Approve</label>
+                                <label style="margin-left: 20px;"><input type="radio" name="approval" value="reject"> Reject</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="fdaComments">Comments:</label>
+                            <textarea class="form-control" id="fdaComments" rows="3"></textarea>
+                        </div>
+                        <button class="btn btn-primary" onclick="submitFDAApproval()">Submit FDA Decision</button>
+                    </div>
+
+                    <div style="margin-top: 30px;">
+                        <h3>🔒 System Verification</h3>
+                        <button class="btn btn-primary" onclick="verifyBlockchain()">Verify Blockchain Integrity</button>
+                        <div id="verificationResult" style="margin-top: 10px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // PharmaChain Core System
+        class PharmaChain {
+            constructor() {
+                this.chain = [];
+                this.drugBatches = new Map();
+                this.alertLog = [];
+                this.difficulty = 2;
+                this.createGenesisBlock();
+                this.initializeSampleData();
+            }
+
+            createGenesisBlock() {
+                const genesisBlock = {
+                    index: 0,
+                    timestamp: new Date().toISOString(),
+                    transactions: [{
+                        message: "Genesis Block - PharmaChain Initialized",
+                        type: "system"
+                    }],
+                    previousHash: "0",
+                    hash: this.calculateHash(0, [], new Date().toISOString(), "0", 0)
+                };
+                this.chain.push(genesisBlock);
+            }
+
+            calculateHash(index, transactions, timestamp, previousHash, nonce) {
+                const blockString = JSON.stringify({
+                    index,
+                    transactions,
+                    timestamp,
+                    previousHash,
+                    nonce
+                });
+                return this.sha256(blockString);
+            }
+
+            sha256(message) {
+                // Simple SHA-256 implementation for demo purposes
+                // In production, use a proper cryptographic library
+                const encoder = new TextEncoder();
+                const data = encoder.encode(message);
+                return crypto.subtle.digest('SHA-256', data)
+                    .then(hash => {
+                        const hashArray = Array.from(new Uint8Array(hash));
+                        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                    });
+            }
+
+            async addTransaction(transaction) {
+                const previousBlock = this.chain[this.chain.length - 1];
+                const newBlock = {
+                    index: this.chain.length,
+                    timestamp: new Date().toISOString(),
+                    transactions: [transaction],
+                    previousHash: previousBlock.hash,
+                    nonce: 0,
+                    hash: ""
+                };
+
+                // Mine the block (simplified for demo)
+                newBlock.hash = await this.calculateHash(
+                    newBlock.index,
+                    newBlock.transactions,
+                    newBlock.timestamp,
+                    newBlock.previousHash,
+                    newBlock.nonce
+                );
+
+                this.chain.push(newBlock);
+                return newBlock;
+            }
+
+            createBatch(batchId, drugName, supplier) {
+                if (this.drugBatches.has(batchId)) {
+                    throw new Error(Batch ${batchId} already exists);
+                }
+
+                const newBatch = {
+                    batchId,
+                    drugName,
+                    status: 'RAW_MATERIAL',
+                    currentOwner: 'SUPPLIER',
+                    creationTime: new Date().toISOString(),
+                    parentBatch: null
+                };
+
+                this.drugBatches.set(batchId, newBatch);
+
+                this.addTransaction({
+                    batchId,
+                    from: 'SYSTEM',
+                    to: supplier,
+                    action: 'Batch Created',
+                    status: 'RAW_MATERIAL',
+                    type: 'batch_creation',
+                    drugName
+                });
+
+                return newBatch;
+            }
+
+            async transferOwnership(batchId, fromRole, toRole, location, iotData = null) {
+                const batch = this.drugBatches.get(batchId);
+                if (!batch) {
+                    throw new Error(Batch ${batchId} not found);
+                }
+
+                if (batch.currentOwner !== fromRole) {
+                    throw new Error(Invalid transfer: Current owner is ${batch.currentOwner});
+                }
+
+                // Update batch status based on transfer
+                const statusUpdates = {
+                    'MANUFACTURER': 'MANUFACTURED',
+                    'DISTRIBUTOR': 'IN_TRANSIT',
+                    'PHARMACY': 'IN_WAREHOUSE',
+                    'PATIENT': 'DISPENSED'
+                };
+
+                batch.status = statusUpdates[toRole] || batch.status;
+                batch.currentOwner = toRole;
+
+                const transaction = {
+                    batchId,
+                    from: fromRole,
+                    to: toRole,
+                    action: 'Transfer Ownership',
+                    status: batch.status,
+                    location,
+                    type: 'ownership_transfer'
+                };
+
+                const block = await this.addTransaction(transaction);
+
+                if (iotData) {
+                    block.iotData = iotData;
+                    const alerts = this.checkIoTAnomalies(iotData, batchId);
+                    alerts.forEach(alert => this.logAlert(alert, batchId, 'HIGH'));
+                }
+
+                return block;
+            }
+
+            checkIoTAnomalies(iotData, batchId) {
+                const alerts = [];
+                
+                if (iotData.temperature < 2 || iotData.temperature > 8) {
+                    alerts.push(TEMPERATURE_ALERT: ${iotData.temperature}°C outside safe range (2-8°C) for batch ${batchId});
+                }
+                
+                if (iotData.humidity > 70) {
+                    alerts.push(HUMIDITY_ALERT: ${iotData.humidity}% too high for batch ${batchId});
+                }
+                
+                if (iotData.shockDetected) {
+                    alerts.push(SHOCK_ALERT: Impact detected for batch ${batchId});
+                }
+                
+                if (!iotData.doorSealed) {
+                    alerts.push(TAMPER_ALERT: Door seal broken for batch ${batchId});
+                }
+                
+                return alerts;
+            }
+
+            logAlert(message, batchId, severity) {
+                const alert = {
+                    message,
+                    batchId,
+                    severity,
+                    timestamp: new Date().toISOString(),
+                    resolved: false
+                };
+                this.alertLog.push(alert);
+                return alert;
+            }
+
+            simulateIoTData(location, normalConditions = true) {
+                if (normalConditions) {
+                    return {
+                        temperature: this.randomBetween(2, 8),
+                        humidity: this.randomBetween(30, 60),
+                        shockDetected: false,
+                        doorSealed: true,
+                        pressure: this.randomBetween(1000, 1015),
+                        location,
+                        timestamp: new Date().toISOString()
+                    };
+                } else {
+                    const anomalyType = ['temperature', 'humidity', 'shock', 'tamper', 'pressure'][Math.floor(Math.random() * 5)];
+                    
+                    return {
+                        temperature: anomalyType === 'temperature' ? this.randomBetween(8, 30) : this.randomBetween(2, 8),
+                        humidity: anomalyType === 'humidity' ? this.randomBetween(80, 95) : this.randomBetween(30, 60),
+                        shockDetected: anomalyType === 'shock',
+                        doorSealed: anomalyType !== 'tamper',
+                        pressure: anomalyType === 'pressure' ? this.randomBetween(800, 900) : this.randomBetween(1000, 1015),
+                        location,
+                        timestamp: new Date().toISOString()
+                    };
+                }
+            }
+
+            randomBetween(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            getBatchHistory(batchId) {
+                const history = [];
+                for (const block of this.chain) {
+                    for (const transaction of block.transactions) {
+                        if (transaction.batchId === batchId) {
+                            history.push({
+                                transaction,
+                                blockIndex: block.index,
+                                blockHash: block.hash,
+                                timestamp: block.timestamp,
+                                iotData: block.iotData || null
+                            });
+                        }
+                    }
+                }
+                return history;
+            }
+
+            verifyChainIntegrity() {
+                for (let i = 1; i < this.chain.length; i++) {
+                    const currentBlock = this.chain[i];
+                    const previousBlock = this.chain[i - 1];
+                    
+                    if (currentBlock.previousHash !== previousBlock.hash) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            initializeSampleData() {
+                // Create sample batches
+                this.createBatch('BATCH_001', 'COVID-19 Vaccine', 'BioSupplies Inc.');
+                this.createBatch('BATCH_002', 'Insulin Vials', 'MediRaw Materials');
+                
+                // Simulate some transfers with IoT data
+                setTimeout(async () => {
+                    const iotData1 = this.simulateIoTData('Manufacturing Facility', true);
+                    await this.transferOwnership('BATCH_001', 'SUPPLIER', 'MANUFACTURER', 'Factory A', iotData1);
+                    
+                    const iotData2 = this.simulateIoTData('In Transit', false);
+                    await this.transferOwnership('BATCH_001', 'MANUFACTURER', 'DISTRIBUTOR', 'Truck 5', iotData2);
+                    
+                    updateDashboard();
+                }, 1000);
+            }
+        }
+
+        // Initialize PharmaChain
+        const pharmaChain = new PharmaChain();
+
+        // UI Management
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Remove active class from all nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Show selected page and activate nav item
+            document.getElementById(pageId).classList.add('active');
+            event.target.classList.add('active');
+            
+            // Update page-specific content
+            if (pageId === 'dashboard') {
+                updateDashboard();
+            } else if (pageId === 'tracking') {
+                updateBatchTracking();
+            } else if (pageId === 'alerts') {
+                updateAlertsPage();
+            } else if (pageId === 'analytics') {
+                updateAnalytics();
+            } else if (pageId === 'operations') {
+                updateOperations();
+            }
+        }
+
+        function updateDashboard() {
+            document.getElementById('totalBlocks').textContent = pharmaChain.chain.length;
+            document.getElementById('totalBatches').textContent = pharmaChain.drugBatches.size;
+            document.getElementById('activeAlerts').textContent = pharmaChain.alertLog.filter(a => !a.resolved).length;
+            document.getElementById('chainIntegrity').textContent = pharmaChain.verifyChainIntegrity() ? '100%' : '0%';
+            
+            updateRecentAlerts();
+            updateRecentBatches();
+            updateTransactionChart();
+            updateLastUpdate();
+        }
+
+        function updateRecentAlerts() {
+            const alertsContainer = document.getElementById('recentAlerts');
+            const recentAlerts = pharmaChain.alertLog
+                .filter(a => !a.resolved)
+                .slice(-5)
+                .reverse();
+
+            if (recentAlerts.length === 0) {
+                alertsContainer.innerHTML = '<div class="alert success">No active alerts - System is running normally</div>';
+                return;
+            }
+
+            alertsContainer.innerHTML = recentAlerts.map(alert => `
+                <div class="alert ${alert.severity === 'HIGH' ? '' : 'warning'}">
+                    <strong>${new Date(alert.timestamp).toLocaleTimeString()}</strong> | 
+                    Batch: ${alert.batchId} | 
+                    ${alert.message}
+                </div>
+            `).join('');
+        }
+
+        function updateRecentBatches() {
+            const batchesContainer = document.getElementById('recentBatches');
+            const batches = Array.from(pharmaChain.drugBatches.values())
+                .slice(-5)
+                .reverse();
+
+            batchesContainer.innerHTML = batches.map(batch => `
+                <div class="batch-card" onclick="loadBatchDetails('${batch.batchId}')">
+                    <div class="batch-header">
+                        <div class="batch-id">${batch.batchId}</div>
+                        <div class="batch-status status-${batch.status.toLowerCase()}">${batch.status}</div>
+                    </div>
+                    <div><strong>${batch.drugName}</strong></div>
+                    <div>Current Owner: ${batch.currentOwner}</div>
+                    <div>Created: ${new Date(batch.creationTime).toLocaleDateString()}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateTransactionChart() {
+            const transactionCounts = {};
+            pharmaChain.chain.forEach(block => {
+                block.transactions.forEach(tx => {
+                    const type = tx.type || 'unknown';
+                    transactionCounts[type] = (transactionCounts[type] || 0) + 1;
+                });
+            });
+
+            const data = [{
+                values: Object.values(transactionCounts),
+                labels: Object.keys(transactionCounts),
+                type: 'pie',
+                hole: 0.4
+            }];
+
+            const layout = {
+                title: 'Transaction Types Distribution',
+                height: 300
+            };
+
+            Plotly.newPlot('transactionChart', data, layout);
+        }
+
+        function updateBatchTracking() {
+            const batchSelect = document.getElementById('batchSearch');
+            batchSelect.innerHTML = '<option value="">Select a batch...</option>';
+            
+            pharmaChain.drugBatches.forEach((batch, batchId) => {
+                const option = document.createElement('option');
+                option.value = batchId;
+                option.textContent = ${batchId} - ${batch.drugName};
+                batchSelect.appendChild(option);
+            });
+        }
+
+        function loadBatchDetails(batchId = null) {
+            if (!batchId) {
+                batchId = document.getElementById('batchSearch').value;
+            }
+            
+            if (!batchId) return;
+
+            const batch = pharmaChain.drugBatches.get(batchId);
+            if (!batch) return;
+
+            const batchDetails = document.getElementById('batchDetails');
+            batchDetails.innerHTML = `
+                <div class="batch-card">
+                    <div class="batch-header">
+                        <div class="batch-id">${batch.batchId}</div>
+                        <div class="batch-status status-${batch.status.toLowerCase()}">${batch.status}</div>
+                    </div>
+                    <div><strong>💊 ${batch.drugName}</strong></div>
+                    <div>👤 Current Owner: ${batch.currentOwner}</div>
+                    <div>🕐 Created: ${new Date(batch.creationTime).toLocaleString()}</div>
+                    ${batch.parentBatch ? <div>🔗 Parent Batch: ${batch.parentBatch}</div> : ''}
+                </div>
+            `;
+
+            // Load transaction history
+            const history = pharmaChain.getBatchHistory(batchId);
+            const historyContainer = document.getElementById('transactionHistory');
+            historyContainer.innerHTML = history.map(entry => {
+                const tx = entry.transaction;
+                return `
+                    <div class="transaction-item">
+                        <div><strong>${tx.action}</strong> - ${new Date(entry.timestamp).toLocaleString()}</div>
+                        ${tx.from && tx.to ? <div>Transfer: ${tx.from} → ${tx.to}</div> : ''}
+                        ${tx.location ? <div>📍 Location: ${tx.location}</div> : ''}
+                        ${tx.status ? <div>📊 Status: ${tx.status}</div> : ''}
+                        ${entry.iotData ? `
+                            <div style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                                <strong>📡 IoT Data:</strong>
+                                <div class="iot-data">
+                                    <div class="iot-item">
+                                        <div class="iot-value">${entry.iotData.temperature.toFixed(1)}°C</div>
+                                        <div class="iot-label">Temperature</div>
+                                    </div>
+                                    <div class="iot-item">
+                                        <div class="iot-value">${entry.iotData.humidity.toFixed(1)}%</div>
+                                        <div class="iot-label">Humidity</div>
+                                    </div>
+                                    <div class="iot-item">
+                                        <div class="iot-value">${entry.iotData.pressure.toFixed(1)}hPa</div>
+                                        <div class="iot-label">Pressure</div>
+                                    </div>
+                                    <div class="iot-item">
+                                        <div class="iot-value">${entry.iotData.doorSealed ? '🔒' : '🔓'}</div>
+                                        <div class="iot-label">Seal</div>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateAlertsPage() {
+            const activeAlerts = pharmaChain.alertLog.filter(a => !a.resolved);
+            const alertsList = document.getElementById('activeAlertsList');
+            
+            if (activeAlerts.length === 0) {
+                alertsList.innerHTML = '<div class="alert success">🎉 No active alerts! System is running normally.</div>';
+            } else {
+                alertsList.innerHTML = activeAlerts.map(alert => `
+                    <div class="alert ${alert.severity === 'HIGH' ? '' : 'warning'}">
+                        <h4>${alert.severity === 'HIGH' ? '🔴 HIGH' : '🟡 MEDIUM'} Alert</h4>
+                        <div><strong>Batch:</strong> ${alert.batchId}</div>
+                        <div><strong>Time:</strong> ${new Date(alert.timestamp).toLocaleString()}</div>
+                        <div><strong>Message:</strong> ${alert.message}</div>
+                        <button class="btn btn-primary" onclick="resolveAlert('${alert.timestamp}')" style="margin-top: 10px;">Mark Resolved</button>
+                    </div>
+                `).join('');
+            }
+
+            updateIoTStatus();
+        }
+
+        function resolveAlert(timestamp) {
+            const alert = pharmaChain.alertLog.find(a => a.timestamp === timestamp);
+            if (alert) {
+                alert.resolved = true;
+                updateAlertsPage();
+                updateDashboard();
+            }
+        }
+
+        function updateIoTStatus() {
+            const iotStatus = document.getElementById('iotStatus');
+            const recentBlocks = pharmaChain.chain.slice(-10).filter(block => block.iotData);
+            
+            if (recentBlocks.length === 0) {
+                iotStatus.innerHTML = '<div class="alert">No recent IoT data available</div>';
+                return;
+            }
+
+            const latestIoT = recentBlocks[recentBlocks.length - 1].iotData;
+            
+            iotStatus.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                        <div style="font-size: 2em; color: ${latestIoT.temperature < 2 || latestIoT.temperature > 8 ? '#e74c3c' : '#27ae60'}">
+                            ${latestIoT.temperature.toFixed(1)}°C
+                        </div>
+                        <div style="color: #7f8c8d; font-size: 0.9em;">Temperature</div>
+                    </div>
+                    <div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                        <div style="font-size: 2em; color: ${latestIoT.humidity > 70 ? '#e74c3c' : '#27ae60'}">
+                            ${latestIoT.humidity.toFixed(1)}%
+                        </div>
+                        <div style="color: #7f8c8d; font-size: 0.9em;">Humidity</div>
+                    </div>
+                </div>
+                <div style="margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                    <div style="text-align: center; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                        <div style="font-size: 1.5em;">${latestIoT.doorSealed ? '🔒' : '🔓'}</div>
+                        <div style="color: #7f8c8d; font-size: 0.8em;">Container Seal</div>
+                    </div>
+                    <div style="text-align: center; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                        <div style="font-size: 1.5em;">${latestIoT.shockDetected ? '⚠' : '✅'}</div>
+                        <div style="color: #7f8c8d; font-size: 0.8em;">Shock Detection</div>
+                    </div>
+                    <div style="text-align: center; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                        <div style="font-size: 1.5em; color: ${latestIoT.pressure < 900 ? '#e74c3c' : '#27ae60'}">
+                            ${latestIoT.pressure.toFixed(0)}hPa
+                        </div>
+                        <div style="color: #7f8c8d; font-size: 0.8em;">Pressure</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function refreshIoTData() {
+            updateIoTStatus();
+        }
+
+        function updateAnalytics() {
+            // Collect all IoT data
+            const allIoTData = pharmaChain.chain
+                .filter(block => block.iotData)
+                .map(block => block.iotData);
+
+            if (allIoTData.length > 0) {
+                // Temperature chart
+                const tempTrace = {
+                    x: allIoTData.map((_, i) => i),
+                    y: allIoTData.map(d => d.temperature),
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Temperature (°C)',
+                    line: { color: '#e74c3c' }
+                };
+
+                const tempLayout = {
+                    title: 'Temperature Trend',
+                    xaxis: { title: 'Reading Number' },
+                    yaxis: { title: 'Temperature (°C)' },
+                    shapes: [{
+                        type: 'rect',
+                        xref: 'paper',
+                        yref: 'y',
+                        x0: 0,
+                        x1: 1,
+                        y0: 2,
+                        y1: 8,
+                        fillcolor: '#27ae60',
+                        opacity: 0.2,
+                        line: { width: 0 }
+                    }]
+                };
+
+                Plotly.newPlot('temperatureChart', [tempTrace], tempLayout);
+
+                // Humidity chart
+                const humidityTrace = {
+                    x: allIoTData.map((_, i) => i),
+                    y: allIoTData.map(d => d.humidity),
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Humidity (%)',
+                    line: { color: '#3498db' }
+                };
+
+                const humidityLayout = {
+                    title: 'Humidity Trend',
+                    xaxis: { title: 'Reading Number' },
+                    yaxis: { title: 'Humidity (%)' },
+                    shapes: [{
+                        type: 'line',
+                        xref: 'paper',
+                        yref: 'y',
+                        x0: 0,
+                        x1: 1,
+                        y0: 70,
+                        y1: 70,
+                        line: {
+                            color: '#e74c3c',
+                            width: 2,
+                            dash: 'dash'
+                        }
+                    }]
+                };
+
+                Plotly.newPlot('humidityChart', [humidityTrace], humidityLayout);
+
+                // Update anomaly statistics
+                document.getElementById('tempAlerts').textContent = 
+                    allIoTData.filter(d => d.temperature < 2 || d.temperature > 8).length;
+                document.getElementById('humidityAlerts').textContent = 
+                    allIoTData.filter(d => d.humidity > 70).length;
+                document.getElementById('shockEvents').textContent = 
+                    allIoTData.filter(d => d.shockDetected).length;
+                document.getElementById('tamperEvents').textContent = 
+                    allIoTData.filter(d => !d.doorSealed).length;
+            }
+        }
+
+        function updateOperations() {
+            // Update batch dropdowns
+            const batchSelects = ['transferBatch', 'fdaBatch'];
+            batchSelects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                select.innerHTML = '';
+                pharmaChain.drugBatches.forEach((batch, batchId) => {
+                    const option = document.createElement('option');
+                    option.value = batchId;
+                    option.textContent = ${batchId} - ${batch.drugName};
+                    select.appendChild(option);
+                });
+            });
+
+            // Update role dropdowns
+            const roles = ['SUPPLIER', 'MANUFACTURER', 'DISTRIBUTOR', 'PHARMACY', 'PATIENT'];
+            const roleSelects = ['fromRole', 'toRole'];
+            roleSelects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                select.innerHTML = '';
+                roles.forEach(role => {
+                    const option = document.createElement('option');
+                    option.value = role;
+                    option.textContent = role;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        async function createNewBatch() {
+            const batchId = document.getElementById('newBatchId').value;
+            const drugName = document.getElementById('drugName').value;
+            const supplier = document.getElementById('supplier').value;
+
+            if (!batchId || !drugName || !supplier) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            try {
+                pharmaChain.createBatch(batchId, drugName, supplier);
+                alert(✅ Successfully created batch ${batchId});
+                updateDashboard();
+                updateOperations();
+                document.getElementById('newBatchId').value = '';
+                document.getElementById('drugName').value = '';
+                document.getElementById('supplier').value = '';
+            } catch (error) {
+                alert(Error: ${error.message});
+            }
+        }
+
+        async function simulateTransfer() {
+            const batchId = document.getElementById('transferBatch').value;
+            const fromRole = document.getElementById('fromRole').value;
+            const toRole = document.getElementById('toRole').value;
+            const location = document.getElementById('location').value;
+            const includeAnomaly = document.getElementById('includeAnomaly').checked;
+
+            if (!batchId || !fromRole || !toRole || !location) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            try {
+                const iotData = pharmaChain.simulateIoTData(location, !includeAnomaly);
+                await pharmaChain.transferOwnership(batchId, fromRole, toRole, location, iotData);
+                alert('✅ Transfer completed successfully!');
+                updateDashboard();
+            } catch (error) {
+                alert(Error: ${error.message});
+            }
+        }
+
+        async function submitFDAApproval() {
+            const batchId = document.getElementById('fdaBatch').value;
+            const approval = document.querySelector('input[name="approval"]:checked').value;
+            const comments = document.getElementById('fdaComments').value;
+
+            if (!batchId) {
+                alert('Please select a batch');
+                return;
+            }
+
+            const approved = approval === 'approve';
+            const transaction = {
+                batchId,
+                action: 'FDA Review',
+                approved,
+                comments,
+                type: 'fda_approval'
+            };
+
+            await pharmaChain.addTransaction(transaction);
+            
+            const status = approved ? '✅ APPROVED' : '❌ REJECTED';
+            alert(🏛 FDA: Batch ${batchId} ${status} - ${comments});
+            updateDashboard();
+        }
+
+        function verifyBlockchain() {
+            const isValid = pharmaChain.verifyChainIntegrity();
+            const resultDiv = document.getElementById('verificationResult');
+            
+            if (isValid) {
+                resultDiv.innerHTML = '<div class="alert success">✅ Blockchain integrity verified - No tampering detected</div>';
+            } else {
+                resultDiv.innerHTML = '<div class="alert">❌ Blockchain integrity compromised!</div>';
+            }
+        }
+
+        function updateLastUpdate() {
+            document.getElementById('lastUpdate').textContent = 
+                Last Update: ${new Date().toLocaleString()};
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDashboard();
+            setInterval(updateDashboard, 30000); // Update every 30 seconds
+        });
+    </script>
+</body>
+</html>
